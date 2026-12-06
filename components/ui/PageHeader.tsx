@@ -6,12 +6,16 @@ interface PageHeaderProps {
 
 export default function PageHeader({ title, description, action }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex items-start justify-between gap-4">
-      <div>
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0">
         <h1 className="text-xl font-bold tracking-tight text-slate-900">{title}</h1>
         {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
       </div>
-      {action}
+      {action && (
+        <div className="shrink-0 [&>*]:w-full [&>*]:justify-center sm:[&>*]:w-auto">
+          {action}
+        </div>
+      )}
     </div>
   );
 }

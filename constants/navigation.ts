@@ -10,15 +10,17 @@ import {
 
 export interface NavItem {
   label: string;
+  short: string; // label singkat untuk bottom nav
   href: string;
   icon: LucideIcon;
+  mobile: boolean; // tampil di bottom nav (maks 5)
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/", icon: LayoutDashboard },
-  { label: "Brand Klien", href: "/brands", icon: Building2 },
-  { label: "Model Tas", href: "/products", icon: ShoppingBag },
-  { label: "Pesanan", href: "/orders", icon: ClipboardList },
-  { label: "Pengiriman", href: "/shipments", icon: Truck },
-  { label: "Laporan", href: "/reports", icon: BarChart3 },
+  { label: "Dashboard", short: "Home", href: "/", icon: LayoutDashboard, mobile: true },
+  { label: "Brand Klien", short: "Brand", href: "/brands", icon: Building2, mobile: true },
+  { label: "Model Tas", short: "Model", href: "/products", icon: ShoppingBag, mobile: true },
+  { label: "Pesanan", short: "Pesanan", href: "/orders", icon: ClipboardList, mobile: true },
+  { label: "Pengiriman", short: "Kirim", href: "/shipments", icon: Truck, mobile: true },
+  { label: "Laporan", short: "Laporan", href: "/reports", icon: BarChart3, mobile: false },
 ];

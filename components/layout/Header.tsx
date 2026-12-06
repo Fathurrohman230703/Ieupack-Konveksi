@@ -1,15 +1,16 @@
-import { Search, Bell } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import Logo from "./Logo";
 
 export default function Header() {
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-8">
-      {/* Logo (mobile saja, sidebar disembunyikan) */}
-      <div className="md:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 lg:h-16 lg:px-8">
+      {/* Mobile/tablet: identitas IEUPACK */}
+      <div className="lg:hidden">
         <Logo size="sm" />
       </div>
 
-      <div className="relative hidden w-full max-w-sm md:block">
+      {/* Pencarian (tablet ke atas) */}
+      <div className="relative hidden w-full max-w-sm sm:block">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
@@ -18,7 +19,7 @@ export default function Header() {
         />
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-3">
         <button
           className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
           aria-label="Notifikasi"

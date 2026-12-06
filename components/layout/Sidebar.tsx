@@ -12,12 +12,12 @@ export default function Sidebar() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white md:flex">
-      <div className="flex h-16 items-center border-b border-slate-200 px-5">
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-slate-200 bg-white lg:flex">
+      <div className="flex h-16 shrink-0 items-center border-b border-slate-200 px-5">
         <Logo showSubtitle />
       </div>
 
-      <nav className="flex-1 space-y-1 p-3">
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
         {NAV_ITEMS.map(({ label, href, icon: Icon }) => (
           <Link
             key={href}
@@ -34,7 +34,7 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="border-t border-slate-200 p-4 text-xs text-slate-400">
+      <div className="shrink-0 border-t border-slate-200 p-4 text-xs text-slate-400">
         © 2026 IEUPACK
       </div>
     </aside>
