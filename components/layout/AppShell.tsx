@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { ProfileProvider } from "./ProfileProvider";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "../ui/sidebar";
