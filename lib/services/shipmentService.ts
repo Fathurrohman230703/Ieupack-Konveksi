@@ -12,7 +12,7 @@ const SELECT_WITH_ORDER =
  */
 export async function syncOrderStatus(orderId: string) {
   const [orderRes, shipRes] = await Promise.all([
-    supabase.from("orders").select("id, status").eq("id", orderId).maybeSingle(),
+    supabase.from("orders").select("id, status, qty").eq("id", orderId).maybeSingle(),
     supabase.from("shipments").select("qty_kirim").eq("order_id", orderId),
   ]);
   const order = orderRes.data;
@@ -21,17 +21,27 @@ export async function syncOrderStatus(orderId: string) {
   const total = (shipRes.data ?? []).reduce((s, x) => s + x.qty_kirim, 0);
 
   let next = order.status as string;
-  if (total > 0 && (order.status === "Menunggu" || order.status === "Produksi")) {
+  let clearDate = false;
+
+  if (order.status === "Selesai") {
+    // pengiriman berkurang di bawah qty pesanan -> buka kembali
+    if (total < order.qty) {
+      next = total > 0 ? "Pengiriman" : "Produksi";
+      clearDate = true;
+    }
+  } else if (total > 0 && (order.status === "Menunggu" || order.status === "Produksi")) {
     next = "Pengiriman";
   } else if (total === 0 && order.status === "Pengiriman") {
     next = "Produksi";
   }
 
   if (next !== order.status) {
-    await supabase.from("orders").update({ status: next }).eq("id", orderId);
+    await supabase
+      .from("orders")
+      .update({ status: next, ...(clearDate ? { tanggal_selesai: null } : {}) })
+      .eq("id", orderId);
   }
 }
-
 export async function getShipments(): Promise<ShipmentWithOrder[]> {
   const { data, error } = await supabase
     .from("shipments")

@@ -1,34 +1,53 @@
-import { Bell, Search } from "lucide-react";
+"use client";
+
+import { Bell, Menu, Search } from "lucide-react";
 import Logo from "./Logo";
+import { useProfile } from "./ProfileProvider";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "../ui/input-group";
+import { Button } from "../ui/button";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "../ui/breadcrumb";
+import Link from "next/link";
 
-export default function Header() {
+export default function Header({ trigger }: { trigger: React.ReactNode }) {
+  const { profile } = useProfile();
+
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 lg:h-16 lg:px-8">
-      {/* Mobile/tablet: identitas IEUPACK */}
-      <div className="lg:hidden">
-        <Logo size="sm" />
+    <header className="flex justify-between items-center w-full px-4 py-5 border-b border-border">
+      <div className="flex items-center gap-8">
+        {trigger}
+        {/* <Logo size="sm" /> */}
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink render={
+                <Link href="/">Dashboard</Link>
+              } />
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>IEUPACK</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
       </div>
 
-      {/* Pencarian (tablet ke atas) */}
       <div className="relative hidden w-full max-w-sm sm:block">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Cari brand, model, pesanan..."
-          className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-slate-400 focus:bg-white"
-        />
+        <InputGroup className="w-full max-w-sm h-9">
+          <InputGroupInput placeholder="Search..." />
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+        </InputGroup>
       </div>
 
-      <div className="ml-auto flex items-center gap-3">
-        <button
-          className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
-          aria-label="Notifikasi"
-        >
+      <div className=" flex items-center gap-3">
+        <Button variant="ghost" size="icon-sm" aria-label="Notifikasi">
           <Bell className="h-4 w-4" />
-        </button>
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
-          AD
-        </div>
+        </Button>
       </div>
     </header>
   );

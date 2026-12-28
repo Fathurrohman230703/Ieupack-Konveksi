@@ -20,9 +20,9 @@ export default function Logo({ showSubtitle = false, size = "md" }: LogoProps) {
         priority
       />
       <div className="leading-tight">
-        <p className="text-base font-bold tracking-tight text-slate-900">IEUPACK</p>
+        <p className="text-base font-bold tracking-tight">IEUPACK</p>
         {showSubtitle && (
-          <p className="text-[11px] text-slate-500">Sistem Informasi</p>
+          <p className="text-[11px] text-muted-foreground">Sistem Informasi</p>
         )}
       </div>
     </Link>

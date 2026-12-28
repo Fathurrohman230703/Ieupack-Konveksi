@@ -1,8 +1,12 @@
 import { supabase } from "@/lib/supabase";
-import type { Order, OrderInput, OrderWithRelations } from "@/types";
+import { todayIso } from "@/lib/period";
+import type { CompletedOrder, Order, OrderInput, OrderWithRelations } from "@/types";
 
 const SELECT_WITH_RELATIONS =
   "*, brand:brands(id, nama_brand, logo_url), product:products(id, nama_model, foto_url), shipments(qty_kirim)";
+
+const SELECT_COMPLETED =
+  "*, brand:brands(id, nama_brand, logo_url), product:products(id, nama_model, foto_url)";
 
 type RawOrder = Omit<OrderWithRelations, "qty_terkirim"> & {
   shipments: { qty_kirim: number }[] | null;
@@ -22,13 +26,26 @@ export async function getOrders(): Promise<OrderWithRelations[]> {
   }));
 }
 
-export async function createOrder(input: OrderInput): Promise<Order> {
+/** Pesanan berstatus Selesai, terbaru berdasarkan tanggal_selesai */
+export async function getCompletedOrders(): Promise<CompletedOrder[]> {
   const { data, error } = await supabase
     .from("orders")
-    .insert(input)
-    .select()
-    .single();
+    .select(SELECT_COMPLETED)
+    .eq("status", "Selesai")
+    .order("tanggal_selesai", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
 
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as CompletedOrder[];
+}
+
+export async function createOrder(input: OrderInput): Promise<Order> {
+  const payload: OrderInput = { ...input };
+  if (payload.status === "Selesai" && !payload.tanggal_selesai) {
+    payload.tanggal_selesai = todayIso();
+  }
+
+  const { data, error } = await supabase.from("orders").insert(payload).select().single();
   if (error) throw new Error(error.message);
   return data as Order;
 }
@@ -37,9 +54,25 @@ export async function updateOrder(
   id: string,
   input: Partial<OrderInput>
 ): Promise<Order> {
+  const patch: Partial<OrderInput> = { ...input };
+
+  // Sinkronkan tanggal_selesai dengan perubahan status
+  if (input.status !== undefined && input.tanggal_selesai === undefined) {
+    if (input.status === "Selesai") {
+      const { data: cur } = await supabase
+        .from("orders")
+        .select("tanggal_selesai")
+        .eq("id", id)
+        .maybeSingle();
+      if (!cur?.tanggal_selesai) patch.tanggal_selesai = todayIso();
+    } else {
+      patch.tanggal_selesai = null;
+    }
+  }
+
   const { data, error } = await supabase
     .from("orders")
-    .update(input)
+    .update(patch)
     .eq("id", id)
     .select()
     .single();

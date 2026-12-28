@@ -49,7 +49,7 @@ const initials = (name: string) =>
 const orNull = (v: string) => (v.trim() === "" ? null : v.trim());
 
 const inputCls =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 disabled:bg-slate-50";
+  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:bg-muted disabled:opacity-60 dark:bg-input/30 [&>option]:bg-popover [&>option]:text-popover-foreground";
 
 /* ---------- Komponen kecil ---------- */
 
@@ -60,12 +60,12 @@ function BrandLogo({ brand }: { brand: Pick<Brand, "nama_brand" | "logo_url"> })
       <img
         src={brand.logo_url}
         alt={brand.nama_brand}
-        className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain"
+        className="h-10 w-10 rounded-lg border border-border bg-white object-contain"
       />
     );
   }
   return (
-    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-600">
+    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-muted-foreground">
       {initials(brand.nama_brand)}
     </span>
   );
@@ -83,15 +83,15 @@ function ModalShell({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card text-card-foreground shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+          <h2 className="text-base font-semibold text-card-foreground">{title}</h2>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Tutup"
           >
             <X className="h-4 w-4" />
@@ -246,14 +246,14 @@ export default function BrandsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6 py-5">
       <PageHeader
         title="Brand Klien"
         description="Kelola data brand klien beserta logo dan kontak PIC."
         action={
           <button
             onClick={openCreate}
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-slate-800"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" />
             Tambah Brand
@@ -262,7 +262,7 @@ export default function BrandsPage() {
       />
 
       {pageError && (
-        <div className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive dark:border-destructive/40 dark:bg-destructive/15">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <p className="flex-1">{pageError}</p>
           <button onClick={fetchBrands} className="font-medium underline">
@@ -272,20 +272,20 @@ export default function BrandsPage() {
       )}
 
       {/* Tabel */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02]">
+      <div className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
         <div className="flex items-center justify-between px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Daftar Brand</h2>
-            <p className="mt-0.5 text-sm text-slate-500">
+            <h2 className="text-base font-semibold text-card-foreground">Daftar Brand</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {loading ? "Memuat data…" : `${brands.length} brand terdaftar`}
             </p>
           </div>
         </div>
 
-        <div className="overflow-x-auto border-t border-slate-200">
+        <div className="overflow-x-auto border-t border-border">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead>
-              <tr className="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground">
                 <th className="px-6 py-3 font-medium">Logo</th>
                 <th className="px-4 py-3 font-medium">Nama Brand</th>
                 <th className="px-4 py-3 font-medium">PIC / Kontak</th>
@@ -294,10 +294,10 @@ export default function BrandsPage() {
                 <th className="px-6 py-3 text-right font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center text-slate-500">
+                  <td colSpan={6} className="px-6 py-16 text-center text-muted-foreground">
                     <Loader2 className="mx-auto h-5 w-5 animate-spin" />
                     <p className="mt-2 text-sm">Memuat data brand…</p>
                   </td>
@@ -305,45 +305,45 @@ export default function BrandsPage() {
               ) : brands.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-16 text-center">
-                    <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                       <Building2 className="h-5 w-5" />
                     </span>
-                    <p className="mt-3 text-sm font-medium text-slate-900">
+                    <p className="mt-3 text-sm font-medium text-foreground">
                       Belum ada brand
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       Klik “Tambah Brand” untuk menambahkan klien pertama.
                     </p>
                   </td>
                 </tr>
               ) : (
                 brands.map((b) => (
-                  <tr key={b.id} className="transition-colors hover:bg-slate-50/60">
+                  <tr key={b.id} className="transition-colors hover:bg-muted/40">
                     <td className="px-6 py-3.5">
                       <BrandLogo brand={b} />
                     </td>
-                    <td className="px-4 py-3.5 font-medium text-slate-900">
+                    <td className="px-4 py-3.5 font-medium text-foreground">
                       {b.nama_brand}
                     </td>
-                    <td className="px-4 py-3.5 text-slate-600">{b.nama_kontak ?? "-"}</td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-slate-600">
+                    <td className="px-4 py-3.5 text-muted-foreground">{b.nama_kontak ?? "-"}</td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">
                       {b.no_telepon ?? "-"}
                     </td>
-                    <td className="max-w-[260px] truncate px-4 py-3.5 text-slate-600">
+                    <td className="max-w-[260px] truncate px-4 py-3.5 text-muted-foreground">
                       {b.alamat ?? "-"}
                     </td>
                     <td className="px-6 py-3.5">
                       <div className="flex justify-end gap-1.5">
                         <button
                           onClick={() => openEdit(b)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Edit
                         </button>
                         <button
                           onClick={() => setDeleteTarget(b)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-destructive transition-colors hover:border-destructive/30 hover:bg-destructive/10"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Hapus
@@ -367,7 +367,7 @@ export default function BrandsPage() {
           <form onSubmit={onSubmit}>
             <div className="space-y-5 px-6 py-5">
               {formError && (
-                <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive dark:border-destructive/40 dark:bg-destructive/15">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   {formError}
                 </div>
@@ -375,7 +375,7 @@ export default function BrandsPage() {
 
               {/* Logo */}
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   Logo Brand
                 </label>
                 <div className="flex items-center gap-4">
@@ -384,16 +384,16 @@ export default function BrandsPage() {
                     <img
                       src={preview}
                       alt="Preview logo"
-                      className="h-16 w-16 rounded-lg border border-slate-200 bg-white object-contain"
+                      className="h-16 w-16 rounded-lg border border-border bg-white object-contain"
                     />
                   ) : (
-                    <span className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-border bg-muted text-muted-foreground">
                       <ImagePlus className="h-5 w-5" />
                     </span>
                   )}
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <label className="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50">
+                      <label className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted">
                         {preview ? "Ganti gambar" : "Pilih gambar"}
                         <input
                           type="file"
@@ -408,20 +408,20 @@ export default function BrandsPage() {
                           type="button"
                           onClick={onClearLogo}
                           disabled={saving}
-                          className="text-xs font-medium text-rose-600 hover:underline"
+                          className="text-xs font-medium text-destructive hover:underline"
                         >
                           Hapus
                         </button>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500">PNG, JPG, WEBP, atau SVG. Maks 2 MB.</p>
+                    <p className="text-xs text-muted-foreground">PNG, JPG, WEBP, atau SVG. Maks 2 MB.</p>
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Nama Brand <span className="text-rose-500">*</span>
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
+                  Nama Brand <span className="text-destructive">*</span>
                 </label>
                 <input
                   className={inputCls}
@@ -435,7 +435,7 @@ export default function BrandsPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
                     PIC / Nama Kontak
                   </label>
                   <input
@@ -447,7 +447,7 @@ export default function BrandsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
                     No. Telepon
                   </label>
                   <input
@@ -462,7 +462,7 @@ export default function BrandsPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   Alamat
                 </label>
                 <textarea
@@ -476,19 +476,19 @@ export default function BrandsPage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-border bg-muted/50 px-6 py-4">
               <button
                 type="button"
                 onClick={closeModal}
                 disabled={saving}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
               >
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                 {saving ? "Menyimpan…" : editing ? "Simpan Perubahan" : "Simpan Brand"}
@@ -505,26 +505,26 @@ export default function BrandsPage() {
           onClose={() => !deleting && setDeleteTarget(null)}
         >
           <div className="px-6 py-5">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               Yakin ingin menghapus{" "}
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-foreground">
                 {deleteTarget.nama_brand}
               </span>
               ? Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
-          <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-6 py-4">
+          <div className="flex justify-end gap-2 border-t border-border bg-muted/50 px-6 py-4">
             <button
               onClick={() => setDeleteTarget(null)}
               disabled={deleting}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
             >
               Batal
             </button>
             <button
               onClick={onConfirmDelete}
               disabled={deleting}
-              className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-white hover:bg-destructive/90 disabled:opacity-60"
             >
               {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
               {deleting ? "Menghapus…" : "Ya, Hapus"}

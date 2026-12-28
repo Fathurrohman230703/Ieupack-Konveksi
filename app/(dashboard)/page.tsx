@@ -1,444 +1,949 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowUpRight,
+  Activity,
+  AlertCircle,
+  ArrowRight,
   CalendarClock,
-  CircleDollarSign,
+  CheckCircle2,
   ClipboardList,
+  Eye,
+  EyeOff,
   Factory,
+  Layers3,
+  Package,
   PackageCheck,
-  Plus,
-  TrendingUp,
+  RefreshCw,
+  Truck,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
-import PageHeader from "@/components/ui/PageHeader";
 
-/* ============================================================
-   DATA (placeholder statis, ganti dengan query Supabase)
-   Semua angka di metric card & alur produksi dihitung dari
-   satu sumber: ORDERS, sehingga selalu sinkron.
-   ============================================================ */
+import type { OrderWithRelations } from "@/types";
+import { getOrders } from "@/lib/services/orderService";
+import { getShipments } from "@/lib/services/shipmentService";
+import { getBrands } from "@/lib/services/brandService";
+import { getProducts } from "@/lib/services/productService";
 
-type Stage = "pending" | "production" | "shipping" | "done";
+// =====================================================
+// CONSTANTS & HELPERS
+// =====================================================
 
-interface DashboardOrder {
-  id: string;
-  createdAt: string; // ISO yyyy-mm-dd
-  brand: string;
-  model: string;
-  qty: number;
-  deadline: string; // ISO yyyy-mm-dd
-  total: number; // Rupiah
-  status: Stage;
-}
-
-const TODAY = "2026-12-04"; // tetap (bukan new Date) agar aman dari hydration mismatch
-
-const ORDERS: DashboardOrder[] = [
-  { id: "ORD-0128", createdAt: "2026-12-04", brand: "Nusa Craft", model: "Tote Bag Canvas", qty: 500, deadline: "2026-12-20", total: 17500000, status: "pending" },
-  { id: "ORD-0127", createdAt: "2026-12-03", brand: "Kopi Senja", model: "Tas Ransel Daily", qty: 300, deadline: "2026-12-18", total: 33000000, status: "production" },
-  { id: "ORD-0126", createdAt: "2026-12-02", brand: "Batik Laras", model: "Pouch Serut", qty: 1200, deadline: "2026-12-12", total: 21600000, status: "production" },
-  { id: "ORD-0125", createdAt: "2026-12-01", brand: "Urban Pack", model: "Sling Bag Pro", qty: 250, deadline: "2026-12-09", total: 28750000, status: "shipping" },
-  { id: "ORD-0124", createdAt: "2026-11-29", brand: "Hijau Daun", model: "Goodie Bag Spunbond", qty: 2000, deadline: "2026-12-07", total: 24000000, status: "shipping" },
-  { id: "ORD-0123", createdAt: "2026-11-27", brand: "Lumbung Rasa", model: "Tote Bag Kanvas Premium", qty: 800, deadline: "2026-12-08", total: 36000000, status: "production" },
-  { id: "ORD-0122", createdAt: "2026-11-25", brand: "Ruang Tenun", model: "Tas Laptop Slim", qty: 150, deadline: "2026-12-15", total: 19500000, status: "pending" },
-  { id: "ORD-0121", createdAt: "2026-11-22", brand: "Nusa Craft", model: "Pouch Multifungsi", qty: 600, deadline: "2026-12-05", total: 12000000, status: "shipping" },
-  { id: "ORD-0120", createdAt: "2026-11-20", brand: "Kopi Senja", model: "Tote Bag Merchandise", qty: 1000, deadline: "2026-11-30", total: 22000000, status: "done" },
-  { id: "ORD-0119", createdAt: "2026-11-18", brand: "Batik Laras", model: "Tas Tangan Batik", qty: 200, deadline: "2026-11-28", total: 16000000, status: "done" },
-  { id: "ORD-0118", createdAt: "2026-11-15", brand: "Urban Pack", model: "Waist Bag Sport", qty: 350, deadline: "2026-11-26", total: 26250000, status: "done" },
-  { id: "ORD-0117", createdAt: "2026-11-12", brand: "Hijau Daun", model: "Tas Belanja Lipat", qty: 1500, deadline: "2026-11-24", total: 18000000, status: "done" },
-  { id: "ORD-0116", createdAt: "2026-11-10", brand: "Lumbung Rasa", model: "Drawstring Bag", qty: 900, deadline: "2026-11-22", total: 13500000, status: "done" },
-  { id: "ORD-0115", createdAt: "2026-11-08", brand: "Ruang Tenun", model: "Tote Bag Polos", qty: 700, deadline: "2026-11-20", total: 14000000, status: "pending" },
-  { id: "ORD-0114", createdAt: "2026-11-05", brand: "Nusa Craft", model: "Tas Ransel Kanvas", qty: 250, deadline: "2026-12-14", total: 27500000, status: "production" },
-  { id: "ORD-0113", createdAt: "2026-11-03", brand: "Kopi Senja", model: "Apron & Pouch Set", qty: 400, deadline: "2026-11-18", total: 15200000, status: "pending" },
-];
-
-/* ============================================================
-   HELPER
-   ============================================================ */
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-
-function formatDate(iso: string) {
-  const [y, m, d] = iso.split("-");
-  return `${d} ${MONTHS[Number(m) - 1]} ${y}`;
-}
-
-function daysBetween(fromIso: string, toIso: string) {
-  return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000);
-}
-
-const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
-
-function initials(name: string) {
-  return name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-}
-
-const AVATAR_TONES = [
-  "bg-slate-100 text-slate-700",
-  "bg-indigo-50 text-indigo-700",
-  "bg-emerald-50 text-emerald-700",
-  "bg-amber-50 text-amber-700",
-  "bg-sky-50 text-sky-700",
-  "bg-rose-50 text-rose-700",
-];
-
-function avatarTone(name: string) {
-  const sum = [...name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  return AVATAR_TONES[sum % AVATAR_TONES.length];
-}
-
-const STAGE_META: Record<
-  Stage,
-  { label: string; badge: string; dot: string; bar: string }
-> = {
-  pending: {
-    label: "Menunggu",
-    badge: "bg-amber-50 text-amber-700 ring-amber-600/20",
-    dot: "bg-amber-500",
-    bar: "bg-amber-400",
-  },
-  production: {
-    label: "Produksi",
-    badge: "bg-blue-50 text-blue-700 ring-blue-600/20",
-    dot: "bg-blue-500",
-    bar: "bg-blue-500",
-  },
-  shipping: {
-    label: "Pengiriman",
-    badge: "bg-violet-50 text-violet-700 ring-violet-600/20",
-    dot: "bg-violet-500",
-    bar: "bg-violet-500",
-  },
-  done: {
-    label: "Selesai",
-    badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
-    dot: "bg-emerald-500",
-    bar: "bg-emerald-500",
-  },
-};
-
-const STAGE_ORDER: Stage[] = ["pending", "production", "shipping", "done"];
-
-/* ============================================================
-   TURUNAN DATA (satu sumber kebenaran)
-   ============================================================ */
-
-const countBy = (s: Stage) => ORDERS.filter((o) => o.status === s).length;
-
-const COUNTS: Record<Stage, number> = {
-  pending: countBy("pending"),
-  production: countBy("production"),
-  shipping: countBy("shipping"),
-  done: countBy("done"),
-};
-
-const TOTAL_ORDERS = ORDERS.length;
-
-const productionOrders = ORDERS.filter((o) => o.status === "production");
-const nearestProduction = [...productionOrders].sort((a, b) =>
-  a.deadline.localeCompare(b.deadline)
-)[0];
-
-// Pemasukan: semua pesanan yang sudah berjalan (di luar "Menunggu")
-const REVENUE = ORDERS.filter((o) => o.status !== "pending").reduce(
-  (sum, o) => sum + o.total,
-  0
-);
-
-const RECENT_ORDERS = [...ORDERS]
-  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  .slice(0, 6);
-
-const UPCOMING = ORDERS.filter((o) => o.status !== "done")
-  .sort((a, b) => a.deadline.localeCompare(b.deadline))
-  .slice(0, 4)
-  .map((o) => ({ ...o, daysLeft: daysBetween(TODAY, o.deadline) }));
-
-/* ============================================================
-   KOMPONEN
-   ============================================================ */
-
-interface Metric {
+type StatusItem = {
   label: string;
-  value: string;
+  color: string;
+  background: string;
   icon: LucideIcon;
-  iconTone: string;
-  footer: React.ReactNode;
+};
+
+const STATUS_CONFIG: Record<string, StatusItem> = {
+  menunggu: {
+    label: "Menunggu",
+    color: "bg-muted-foreground/60",
+    background: "bg-muted text-muted-foreground",
+    icon: ClipboardList,
+  },
+  produksi: {
+    label: "Produksi",
+    color: "bg-blue-500",
+    background: "bg-blue-500/10 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+    icon: Factory,
+  },
+  pengiriman: {
+    label: "Pengiriman",
+    color: "bg-indigo-500",
+    background: "bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400",
+    icon: Truck,
+  },
+  selesai: {
+    label: "Selesai",
+    color: "bg-emerald-500",
+    background: "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
+    icon: CheckCircle2,
+  },
+};
+
+const STATUS_ORDER = ["menunggu", "produksi", "pengiriman", "selesai"];
+
+function rupiah(value: number) {
+  return `Rp ${(value || 0).toLocaleString("id-ID")}`;
 }
 
-const METRICS: Metric[] = [
-  {
-    label: "Total Pesanan",
-    value: TOTAL_ORDERS.toLocaleString("id-ID"),
-    icon: ClipboardList,
-    iconTone: "bg-slate-100 text-slate-700",
-    footer: (
-      <span className="inline-flex items-center gap-1 font-medium text-emerald-600">
-        <TrendingUp className="h-3.5 w-3.5" />
-        +12%
-        <span className="font-normal text-slate-500">dari bulan lalu</span>
-      </span>
-    ),
-  },
-  {
-    label: "Dalam Produksi",
-    value: COUNTS.production.toLocaleString("id-ID"),
-    icon: Factory,
-    iconTone: "bg-blue-50 text-blue-700",
-    footer: (
-      <span className="text-slate-500">
-        Tenggat terdekat{" "}
-        <span className="font-medium text-slate-700">
-          {nearestProduction ? formatDate(nearestProduction.deadline) : "-"}
-        </span>
-      </span>
-    ),
-  },
-  {
-    label: "Terkirim / Siap Kirim",
-    value: (COUNTS.shipping + COUNTS.done).toLocaleString("id-ID"),
-    icon: PackageCheck,
-    iconTone: "bg-violet-50 text-violet-700",
-    footer: (
-      <span className="text-slate-500">
-        <span className="font-medium text-slate-700">{COUNTS.shipping}</span> pengiriman
-        {" · "}
-        <span className="font-medium text-slate-700">{COUNTS.done}</span> selesai
-      </span>
-    ),
-  },
-  {
-    label: "Pemasukan",
-    value: rupiah(REVENUE),
-    icon: CircleDollarSign,
-    iconTone: "bg-emerald-50 text-emerald-700",
-    footer: (
-      <span className="text-slate-500">
-        Dari {TOTAL_ORDERS - COUNTS.pending} pesanan berjalan
-      </span>
-    ),
-  },
-];
+function numberFormat(value: number) {
+  return (value || 0).toLocaleString("id-ID");
+}
 
-function MetricCard({ label, value, icon: Icon, iconTone, footer }: Metric) {
+// Tanggal "yyyy-mm-dd" dibaca sebagai tanggal lokal (aman dari geser zona waktu)
+function formatDate(value?: string | null) {
+  if (!value) return "-";
+  const [y, m, d] = value.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+// Hanya dipanggil di useEffect (bukan saat render)
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+function daysUntil(date: string | null | undefined, today: string | null) {
+  if (!date || !today) return null;
+  return Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
+}
+
+function getStatus(status?: string): StatusItem {
+  const key = (status || "menunggu").toLowerCase();
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.02]">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconTone}`}
-        >
-          <Icon className="h-[18px] w-[18px]" />
-        </span>
+    STATUS_CONFIG[key] || {
+      label: status || "Menunggu",
+      color: "bg-muted-foreground/60",
+      background: "bg-muted text-muted-foreground",
+      icon: ClipboardList,
+    }
+  );
+}
+
+function getRemaining(order: OrderWithRelations) {
+  return Math.max(
+    (Number(order.qty) || 0) - (Number(order.qty_terkirim) || 0),
+    0,
+  );
+}
+
+function getProgress(order: OrderWithRelations) {
+  const total = Number(order.qty) || 0;
+  if (total <= 0) return 0;
+  return Math.min(
+    Math.round(((Number(order.qty_terkirim) || 0) / total) * 100),
+    100,
+  );
+}
+
+// =====================================================
+// SMALL COMPONENTS
+// =====================================================
+
+function SectionCard({
+  title,
+  subtitle,
+  children,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <section className="min-w-0 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="mb-5 flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold text-card-foreground">{title}</h2>
+          {subtitle && (
+            <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
+          )}
+        </div>
+        {action}
       </div>
-      <p className="mt-3 truncate text-[28px] font-semibold leading-none tracking-tight text-slate-900 tabular-nums">
-        {value}
+      {children}
+    </section>
+  );
+}
+
+function EmptyState({
+  icon: Icon = ClipboardList,
+  title,
+  description,
+}: {
+  icon?: LucideIcon;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex min-h-[190px] flex-col items-center justify-center px-4 text-center">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+        <Icon size={22} />
+      </div>
+      <p className="text-sm font-semibold text-foreground">{title}</p>
+      <p className="mt-1 max-w-xs text-xs leading-5 text-muted-foreground">
+        {description}
       </p>
-      <div className="mt-3 border-t border-slate-100 pt-3 text-xs">{footer}</div>
     </div>
   );
 }
 
-function StatusBadge({ status }: { status: Stage }) {
-  const { label, badge, dot } = STAGE_META[status];
+function StatusBadge({ status }: { status?: string }) {
+  const config = getStatus(status);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${badge}`}
+      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${config.background}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-      {label}
+      {config.label}
     </span>
   );
 }
 
-function BrandAvatar({ name }: { name: string }) {
+// =====================================================
+// REVENUE CARD
+// =====================================================
+
+function RevenueCard({
+  value,
+  visible,
+  onToggle,
+}: {
+  value: number;
+  visible: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <span
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${avatarTone(
-        name
-      )}`}
-    >
-      {initials(name)}
-    </span>
+    <div className="relative flex min-h-[112px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-neutral-900 via-neutral-900 to-neutral-800 p-3 text-neutral-50 shadow-sm dark:from-card dark:via-card dark:to-neutral-800/80 sm:min-h-[145px] sm:p-5">
+      <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-indigo-500/10 blur-2xl" />
+
+      <div className="relative flex min-w-0 items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-neutral-300 sm:text-sm">
+          <Wallet size={15} className="shrink-0 sm:hidden" />
+          <Wallet size={17} className="hidden shrink-0 sm:block" />
+          <span className="truncate">Pemasukan</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={visible ? "Sembunyikan pemasukan" : "Tampilkan pemasukan"}
+          className="shrink-0 rounded-lg p-1.5 text-neutral-300 transition hover:bg-white/10 hover:text-white sm:p-2"
+        >
+          {visible ? <Eye size={15} /> : <EyeOff size={15} />}
+        </button>
+      </div>
+
+      <div className="relative mt-3 min-w-0">
+        <p className="truncate text-sm font-bold tabular-nums tracking-tight sm:text-xl lg:text-2xl">
+          {visible ? rupiah(value) : "Rp ••••••••"}
+        </p>
+        <p className="mt-1 hidden text-[11px] text-neutral-400 sm:block">
+          Akumulasi nilai pesanan
+        </p>
+      </div>
+    </div>
   );
 }
 
-function DeadlineChip({ days }: { days: number }) {
-  const tone =
-    days < 0
-      ? "text-rose-600"
-      : days <= 3
-      ? "text-amber-600"
-      : "text-slate-500";
-  const text =
-    days < 0 ? `Terlambat ${Math.abs(days)} hari` : days === 0 ? "Hari ini" : `${days} hari lagi`;
-  return <span className={`text-xs font-medium ${tone}`}>{text}</span>;
+// =====================================================
+// METRIC CARD
+// =====================================================
+
+function MetricCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+  iconClass,
+}: {
+  title: string;
+  value: string;
+  description: string;
+  icon: LucideIcon;
+  iconClass: string;
+}) {
+  return (
+    <div className="flex min-h-[112px] min-w-0 flex-col justify-between rounded-2xl border border-border bg-card p-3 text-card-foreground shadow-sm sm:min-h-[145px] sm:p-5">
+      <div className="flex min-w-0 items-center justify-between gap-1.5">
+        <p className="min-w-0 truncate text-[11px] font-medium text-muted-foreground sm:text-sm">
+          {title}
+        </p>
+        <div
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 sm:rounded-xl ${iconClass}`}
+        >
+          <Icon size={16} className="sm:hidden" />
+          <Icon size={18} className="hidden sm:block" />
+        </div>
+      </div>
+
+      <div className="mt-3 min-w-0">
+        <p className="truncate text-sm font-bold tabular-nums text-card-foreground sm:text-xl lg:text-2xl">
+          {value}
+        </p>
+        <p className="mt-1 hidden truncate text-[11px] text-muted-foreground sm:block">
+          {description}
+        </p>
+      </div>
+    </div>
+  );
 }
 
-/* ============================================================
-   HALAMAN
-   ============================================================ */
+// =====================================================
+// STATISTICS CHART
+// =====================================================
 
-export default function DashboardPage() {
-  return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <PageHeader
-        title="Dashboard"
-        description="Pantau pesanan, produksi, dan pengiriman konveksi IEUPACK dalam satu tampilan."
-        action={
-          <Link
-            href="/orders"
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
-          >
-            <Plus className="h-4 w-4" />
-            Pesanan Baru
-          </Link>
-        }
-      />
+function StatisticsCard({ orders }: { orders: OrderWithRelations[] }) {
+  const brandStats = useMemo(() => {
+    const result: Record<
+      string,
+      { name: string; total: number; shipped: number }
+    > = {};
 
-      {/* Metric cards */}
-      <section
-        aria-label="Ringkasan utama"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    orders.forEach((order) => {
+      const name = order.brand?.nama_brand || "Tanpa Brand";
+      if (!result[name]) result[name] = { name, total: 0, shipped: 0 };
+      result[name].total += Number(order.qty) || 0;
+      result[name].shipped += Number(order.qty_terkirim) || 0;
+    });
+
+    return Object.values(result)
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 5);
+  }, [orders]);
+
+  const maxValue = Math.max(1, ...brandStats.map((item) => item.total));
+  const totalOrdered = orders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+  const totalShipped = orders.reduce(
+    (sum, o) => sum + (Number(o.qty_terkirim) || 0),
+    0,
+  );
+
+  if (orders.length === 0) {
+    return (
+      <SectionCard
+        title="Statistik Pesanan"
+        subtitle="Perbandingan kuantitas pesanan dan pengiriman per brand"
       >
-        {METRICS.map((m) => (
-          <MetricCard key={m.label} {...m} />
-        ))}
-      </section>
+        <EmptyState
+          icon={Activity}
+          title="Belum ada data statistik"
+          description="Grafik akan muncul setelah terdapat data pesanan."
+        />
+      </SectionCard>
+    );
+  }
 
-      {/* Konten utama */}
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        {/* Pesanan terbaru */}
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02] xl:col-span-2">
-          <div className="flex items-center justify-between gap-4 px-6 py-5">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">Pesanan Terbaru</h2>
-              <p className="mt-0.5 text-sm text-slate-500">
-                {RECENT_ORDERS.length} pesanan terakhir yang masuk
-              </p>
-            </div>
-            <Link
-              href="/orders"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-            >
-              Lihat semua
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+  const chartTop = 18;
+  const chartHeight = 145;
+  const chartBottom = chartTop + chartHeight;
+  const groupWidth = 550 / Math.max(brandStats.length, 1);
+
+  return (
+    <SectionCard
+      title="Statistik Pesanan"
+      subtitle="Perbandingan kuantitas pesanan dan pengiriman per brand"
+    >
+      <div className="min-w-0">
+        <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500 dark:bg-indigo-400" />
+            Total Qty Pesanan
           </div>
-
-          <div className="overflow-x-auto border-t border-slate-200">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead>
-                <tr className="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">
-                  <th className="px-6 py-3 font-medium">No. Pesanan</th>
-                  <th className="px-4 py-3 font-medium">Brand</th>
-                  <th className="px-4 py-3 font-medium">Model Tas</th>
-                  <th className="px-4 py-3 text-right font-medium">Qty</th>
-                  <th className="px-4 py-3 font-medium">Deadline</th>
-                  <th className="px-6 py-3 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {RECENT_ORDERS.map((o) => (
-                  <tr key={o.id} className="transition-colors hover:bg-slate-50/60">
-                    <td className="px-6 py-4">
-                      <p className="font-medium text-slate-900">{o.id}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">{formatDate(o.createdAt)}</p>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        <BrandAvatar name={o.brand} />
-                        <span className="font-medium text-slate-700">{o.brand}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-slate-600">{o.model}</td>
-                    <td className="px-4 py-4 text-right tabular-nums text-slate-700">
-                      {o.qty.toLocaleString("id-ID")}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                      {formatDate(o.deadline)}
-                    </td>
-                    <td className="px-6 py-4">
-                      <StatusBadge status={o.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500 dark:bg-emerald-400" />
+            Qty Terkirim
           </div>
         </div>
 
-        {/* Alur produksi & tenggat */}
-        <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02]">
-          <div className="px-6 py-5">
-            <h2 className="text-base font-semibold text-slate-900">Alur Produksi & Tenggat</h2>
-            <p className="mt-0.5 text-sm text-slate-500">Distribusi {TOTAL_ORDERS} pesanan per tahap</p>
-          </div>
-
-          <div className="space-y-5 border-t border-slate-200 px-6 py-5">
-            {STAGE_ORDER.map((stage) => {
-              const count = COUNTS[stage];
-              const pct = Math.round((count / TOTAL_ORDERS) * 100);
+        <div className="w-full min-w-0">
+          <svg
+            viewBox="0 0 600 225"
+            className="h-auto w-full overflow-visible"
+            role="img"
+            aria-label="Grafik perbandingan total kuantitas pesanan dan kuantitas terkirim per brand"
+          >
+            {[0, 1, 2, 3, 4].map((line) => {
+              const y = chartTop + (chartHeight / 4) * line;
               return (
-                <div key={stage}>
-                  <div className="mb-2 flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-2 text-slate-600">
-                      <span className={`h-2 w-2 rounded-full ${STAGE_META[stage].dot}`} />
-                      {STAGE_META[stage].label}
-                    </span>
-                    <span className="tabular-nums text-slate-900">
-                      <span className="font-semibold">{count}</span>
-                      <span className="ml-1.5 text-xs text-slate-400">{pct}%</span>
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full ${STAGE_META[stage].bar}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
+                <g key={line}>
+                  <line
+                    x1="38"
+                    y1={y}
+                    x2="590"
+                    y2={y}
+                    className="stroke-border"
+                    strokeWidth="1"
+                    strokeDasharray="3 4"
+                  />
+                  <text
+                    x="29"
+                    y={y + 4}
+                    textAnchor="end"
+                    fontSize="10"
+                    className="fill-muted-foreground"
+                  >
+                    {numberFormat(Math.round(maxValue * (1 - line / 4)))}
+                  </text>
+                </g>
               );
             })}
 
-            <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-sm">
-              <span className="text-slate-500">Total pesanan</span>
-              <span className="font-semibold tabular-nums text-slate-900">{TOTAL_ORDERS}</span>
-            </div>
+            {brandStats.map((item, index) => {
+              const center = 38 + groupWidth * index + groupWidth / 2;
+              const barWidth = Math.min(25, groupWidth * 0.25);
+              const totalHeight = (item.total / maxValue) * chartHeight;
+              const shippedHeight = (item.shipped / maxValue) * chartHeight;
+
+              return (
+                <g key={item.name}>
+                  <rect
+                    x={center - barWidth - 3}
+                    y={chartBottom - totalHeight}
+                    width={barWidth}
+                    height={totalHeight}
+                    rx="5"
+                    className="fill-indigo-500 transition-opacity hover:opacity-75 dark:fill-indigo-400"
+                  >
+                    <title>{`${item.name} - Total pesanan: ${numberFormat(item.total)} pcs`}</title>
+                  </rect>
+
+                  <rect
+                    x={center + 3}
+                    y={chartBottom - shippedHeight}
+                    width={barWidth}
+                    height={shippedHeight}
+                    rx="5"
+                    className="fill-emerald-500 transition-opacity hover:opacity-75 dark:fill-emerald-400"
+                  >
+                    <title>{`${item.name} - Qty terkirim: ${numberFormat(item.shipped)} pcs`}</title>
+                  </rect>
+
+                  <text
+                    x={center}
+                    y="190"
+                    textAnchor="middle"
+                    fontSize="11"
+                    className="fill-muted-foreground"
+                  >
+                    {item.name.length > 10
+                      ? `${item.name.slice(0, 9)}…`
+                      : item.name}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-4">
+          <div className="min-w-0 rounded-xl border border-border/60 bg-muted/50 p-3">
+            <p className="text-[11px] text-muted-foreground">Total Qty Pesanan</p>
+            <p className="mt-1 truncate text-lg font-bold tabular-nums text-foreground">
+              {numberFormat(totalOrdered)}
+              <span className="ml-1 text-xs font-medium text-muted-foreground">
+                pcs
+              </span>
+            </p>
           </div>
 
-          {/* Pengingat tenggat */}
-          <div className="flex-1 border-t border-slate-200 bg-slate-50/60 px-6 py-5">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-              <CalendarClock className="h-4 w-4 text-slate-500" />
-              Tenggat Terdekat
-            </div>
-            <ul className="space-y-2.5">
-              {UPCOMING.map((o) => (
-                <li
-                  key={o.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">
-                      {o.id} · {o.brand}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {formatDate(o.deadline)} · {STAGE_META[o.status].label}
-                    </p>
-                  </div>
-                  <DeadlineChip days={o.daysLeft} />
-                </li>
-              ))}
-            </ul>
+          <div className="min-w-0 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3">
+            <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Total Qty Terkirim</p>
+            <p className="mt-1 truncate text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+              {numberFormat(totalShipped)}
+              <span className="ml-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                pcs
+              </span>
+            </p>
           </div>
         </div>
-      </section>
+
+        <p className="mt-3 text-[11px] text-muted-foreground">
+          Grafik menampilkan maksimal 5 brand dengan pesanan terbesar. Total di
+          atas mencakup seluruh pesanan.
+        </p>
+      </div>
+    </SectionCard>
+  );
+}
+
+// =====================================================
+// PRODUCTION FLOW
+// =====================================================
+
+function ProductionCard({ orders }: { orders: OrderWithRelations[] }) {
+  const statusCounts = STATUS_ORDER.map((key) => ({
+    key,
+    count: orders.filter((o) => (o.status || "menunggu").toLowerCase() === key)
+      .length,
+    ...STATUS_CONFIG[key],
+  }));
+
+  return (
+    <SectionCard
+      title="Alur Produksi"
+      subtitle="Distribusi status seluruh pesanan"
+    >
+      {orders.length === 0 ? (
+        <EmptyState
+          icon={Factory}
+          title="Belum ada aktivitas"
+          description="Status produksi akan muncul setelah pesanan dibuat."
+        />
+      ) : (
+        <div className="space-y-4">
+          {statusCounts.map((item) => {
+            const percentage = (item.count / orders.length) * 100;
+            const Icon = item.icon;
+
+            return (
+              <div key={item.key}>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.background}`}
+                    >
+                      <Icon size={15} />
+                    </div>
+                    <span className="truncate text-xs font-medium text-muted-foreground">
+                      {item.label}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
+                    {item.count}
+                  </span>
+                </div>
+
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={`h-full rounded-full transition-all ${item.color}`}
+                    style={{ width: `${percentage}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+// =====================================================
+// DEADLINE CARD
+// =====================================================
+
+function DeadlineCard({
+  orders,
+  today,
+}: {
+  orders: OrderWithRelations[];
+  today: string | null;
+}) {
+  const upcoming = orders
+    .filter(
+      (o) =>
+        o.status !== "Selesai" && getRemaining(o) > 0 && o.tanggal_deadline,
+    )
+    .sort((a, b) => a.tanggal_deadline!.localeCompare(b.tanggal_deadline!))
+    .slice(0, 3);
+
+  return (
+    <SectionCard
+      title="Deadline Pesanan"
+      subtitle="Pesanan aktif dengan tenggat terdekat"
+    >
+      {upcoming.length === 0 ? (
+        <EmptyState
+          icon={CalendarClock}
+          title="Tidak ada deadline aktif"
+          description="Belum ada pesanan aktif yang memiliki deadline dan sisa produksi."
+        />
+      ) : (
+        <div className="space-y-4">
+          {upcoming.map((order) => {
+            const days = daysUntil(order.tanggal_deadline, today);
+            const isLate = days !== null && days < 0;
+            const isUrgent = days !== null && days <= 3;
+
+            return (
+              <div
+                key={order.id}
+                className="flex min-w-0 items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-foreground">
+                    {order.no_pesanan}
+                  </p>
+                  <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                    {order.brand?.nama_brand || "Tanpa Brand"}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Deadline: {formatDate(order.tanggal_deadline)}
+                  </p>
+                </div>
+
+                <div
+                  className={`shrink-0 rounded-lg px-2.5 py-2 text-center ${
+                    isLate
+                      ? "bg-rose-500/10 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400"
+                      : isUrgent
+                        ? "bg-blue-500/10 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400"
+                        : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  <p className="text-xs font-bold">
+                    {days === null
+                      ? "-"
+                      : isLate
+                        ? `${Math.abs(days)} hari`
+                        : days === 0
+                          ? "Hari ini"
+                          : `${days} hari`}
+                  </p>
+                  <p className="mt-0.5 text-[9px]">
+                    {isLate ? "Terlambat" : "Tersisa"}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+// =====================================================
+// RECENT ORDER CARD
+// =====================================================
+
+function OrderCard({ order }: { order: OrderWithRelations }) {
+  const progress = getProgress(order);
+  const remaining = getRemaining(order);
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-border p-4 transition hover:border-foreground/20 hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted text-muted-foreground">
+          {order.brand?.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={order.brand.logo_url}
+              alt={order.brand.nama_brand || "Brand"}
+              className="h-full w-full bg-white object-cover"
+            />
+          ) : (
+            <Package size={18} />
+          )}
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="truncate text-sm font-bold text-foreground">
+              {order.no_pesanan}
+            </p>
+            <StatusBadge status={order.status} />
+          </div>
+
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {order.brand?.nama_brand || "Tanpa Brand"}
+            {order.product?.nama_model ? ` · ${order.product.nama_model}` : ""}
+          </p>
+
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {formatDate(order.tanggal_pesan)}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 items-center gap-4 sm:w-52 sm:shrink-0">
+        <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex justify-between gap-2 text-[10px]">
+            <span className="text-muted-foreground">Progres pengiriman</span>
+            <span className="font-semibold text-foreground">{progress}%</span>
+          </div>
+
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-indigo-500 dark:bg-indigo-400"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <p className="mt-1.5 text-[10px] tabular-nums text-muted-foreground">
+            Sisa {numberFormat(remaining)} dari{" "}
+            {numberFormat(Number(order.qty) || 0)} pcs
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// =====================================================
+// MAIN DASHBOARD
+// =====================================================
+
+export default function DashboardPage() {
+  const [orders, setOrders] = useState<OrderWithRelations[]>([]);
+  const [shippedTotal, setShippedTotal] = useState(0);
+  const [brandCount, setBrandCount] = useState(0);
+  const [productCount, setProductCount] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [showRevenue, setShowRevenue] = useState(false);
+  const [today, setToday] = useState<string | null>(null);
+
+  const loadDashboard = useCallback(async (silent = false) => {
+    try {
+      if (silent) setRefreshing(true);
+      else setLoading(true);
+      setError("");
+
+      const [orderData, shipmentData, brandData, productData] =
+        await Promise.all([
+          getOrders(),
+          getShipments(),
+          getBrands(),
+          getProducts(),
+        ]);
+
+      setOrders(orderData);
+      setShippedTotal(
+        shipmentData.reduce((sum, s) => sum + (Number(s.qty_kirim) || 0), 0),
+      );
+      setBrandCount(brandData.length);
+      setProductCount(productData.length);
+    } catch (err) {
+      console.error("Dashboard error:", err);
+      setError(
+        err instanceof Error ? err.message : "Gagal mengambil data dashboard.",
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setToday(todayIso());
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const totalOrderQty = useMemo(
+    () => orders.reduce((sum, o) => sum + (Number(o.qty) || 0), 0),
+    [orders],
+  );
+
+  // Sisa produksi hanya dari pesanan aktif. Pesanan Selesai dianggap tuntas (sisa = 0).
+  const remainingTotal = useMemo(
+    () =>
+      orders
+        .filter((o) => o.status !== "Selesai")
+        .reduce((sum, o) => sum + Math.max(o.qty - o.qty_terkirim, 0), 0),
+    [orders],
+  );
+
+  const revenueTotal = useMemo(
+    () => orders.reduce((sum, o) => sum + (Number(o.total_harga) || 0), 0),
+    [orders],
+  );
+
+  const recentOrders = useMemo(
+    () =>
+      [...orders]
+        .sort(
+          (a, b) =>
+            b.tanggal_pesan.localeCompare(a.tanggal_pesan) ||
+            b.created_at.localeCompare(a.created_at),
+        )
+        .slice(0, 3),
+    [orders],
+  );
+
+  // ---------- Loading ----------
+  if (loading) {
+    return (
+      <div className="mx-auto w-full min-w-0 max-w-[1600px]">
+        <div className="mb-7">
+          <div className="h-7 w-48 animate-pulse rounded-lg bg-muted" />
+          <div className="mt-2 h-4 w-64 animate-pulse rounded bg-muted/70" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-[112px] animate-pulse rounded-2xl border border-border bg-card sm:h-[145px]"
+            />
+          ))}
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="h-[350px] animate-pulse rounded-2xl border border-border bg-card lg:col-span-7" />
+          <div className="h-[350px] animate-pulse rounded-2xl border border-border bg-card lg:col-span-5" />
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- Error ----------
+  if (error) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-7 text-center text-card-foreground shadow-sm">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
+            <AlertCircle size={23} />
+          </div>
+          <h2 className="font-bold text-foreground">Gagal Memuat Dashboard</h2>
+          <p className="mt-2 break-words text-sm text-muted-foreground">{error}</p>
+          <button
+            type="button"
+            onClick={() => loadDashboard()}
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+          >
+            <RefreshCw size={15} />
+            Coba Lagi
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ---------- UI ----------
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-[1600px] px-4">
+      {/* Header */}
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <Layers3 size={18} />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              Dashboard
+            </h1>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+              Ringkasan aktivitas IEUPACK Convection Management System
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => loadDashboard(true)}
+          disabled={refreshing}
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-sm transition hover:bg-muted disabled:opacity-60"
+        >
+          <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+          {refreshing ? "Memuat…" : "Refresh Data"}
+        </button>
+      </div>
+
+      {/* 4 metrik utama */}
+      <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+        <RevenueCard
+          value={revenueTotal}
+          visible={showRevenue}
+          onToggle={() => setShowRevenue((v) => !v)}
+        />
+
+        <MetricCard
+          title="Total Pesanan"
+          value={`${numberFormat(totalOrderQty)} pcs`}
+          description={`${numberFormat(orders.length)} pesanan tercatat`}
+          icon={ClipboardList}
+          iconClass="bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400"
+        />
+
+        <MetricCard
+          title="Pesanan Terkirim"
+          value={`${numberFormat(shippedTotal)} pcs`}
+          description="Total kuantitas yang dikirim"
+          icon={Truck}
+          iconClass="bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
+        />
+
+        <MetricCard
+          title="Sisa Produksi"
+          value={`${numberFormat(remainingTotal)} pcs`}
+          description="Dari pesanan yang belum selesai"
+          icon={PackageCheck}
+          iconClass="bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400"
+        />
+      </div>
+
+      {/* Info tambahan */}
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-md">
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+            <Layers3 size={17} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] text-muted-foreground">Total Brand</p>
+            <p className="text-base font-bold tabular-nums text-card-foreground">
+              {numberFormat(brandCount)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400">
+            <Package size={17} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] text-muted-foreground">Model Tas</p>
+            <p className="text-base font-bold tabular-nums text-card-foreground">
+              {numberFormat(productCount)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Statistik + produksi + deadline */}
+      <div className="mt-5 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <StatisticsCard orders={orders} />
+        </div>
+
+        <div className="min-w-0 space-y-5 lg:col-span-5">
+          <ProductionCard orders={orders} />
+          <DeadlineCard orders={orders} today={today} />
+        </div>
+      </div>
+
+      {/* Pesanan terbaru */}
+      <div className="mt-5 min-w-0">
+        <SectionCard
+          title="Pesanan Terbaru"
+          subtitle="Tiga pesanan terakhir yang tercatat"
+          action={
+            <Link
+              href="/orders"
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-foreground transition hover:text-muted-foreground"
+            >
+              Lihat Semua
+              <ArrowRight size={14} />
+            </Link>
+          }
+        >
+          {recentOrders.length === 0 ? (
+            <EmptyState
+              icon={ClipboardList}
+              title="Belum ada pesanan"
+              description="Pesanan yang dibuat akan ditampilkan di bagian ini."
+            />
+          ) : (
+            <div className="min-w-0 space-y-3">
+              {recentOrders.map((order) => (
+                <OrderCard key={order.id} order={order} />
+              ))}
+            </div>
+          )}
+        </SectionCard>
+      </div>
+
+      {/* Footer */}
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-5">
+        <p className="text-[11px] text-muted-foreground">
+          © 2026 IEUPACK Convection Management System
+        </p>
+        <p className="text-[11px] text-muted-foreground">Dashboard Overview</p>
+      </div>
     </div>
   );
 }

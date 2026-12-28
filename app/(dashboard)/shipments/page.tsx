@@ -57,12 +57,21 @@ const initials = (name: string) =>
 const orNull = (v: string) => (v.trim() === "" ? null : v.trim());
 
 const inputCls =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 disabled:bg-slate-50";
+  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:bg-muted disabled:opacity-60 dark:bg-input/30 [&>option]:bg-popover [&>option]:text-popover-foreground";
 
 const STATUS_META: Record<ShipmentStatus, { badge: string; dot: string }> = {
-  Dikirim: { badge: "bg-violet-50 text-violet-700 ring-violet-600/20", dot: "bg-violet-500" },
-  Diterima: { badge: "bg-emerald-50 text-emerald-700 ring-emerald-600/20", dot: "bg-emerald-500" },
-  Tertunda: { badge: "bg-amber-50 text-amber-700 ring-amber-600/20", dot: "bg-amber-500" },
+  Dikirim: {
+    badge: "bg-violet-500/10 text-violet-700 ring-violet-500/20 dark:bg-violet-500/15 dark:text-violet-400 dark:ring-violet-400/25",
+    dot: "bg-violet-500",
+  },
+  Diterima: {
+    badge: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-400 dark:ring-emerald-400/25",
+    dot: "bg-emerald-500",
+  },
+  Tertunda: {
+    badge: "bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-400/25",
+    dot: "bg-amber-500",
+  },
 };
 
 interface FormState {
@@ -108,7 +117,7 @@ function StatusSelect({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value as ShipmentStatus)}
-        className={`cursor-pointer appearance-none rounded-full py-1 pl-6 pr-7 text-xs font-medium ring-1 ring-inset outline-none disabled:cursor-wait disabled:opacity-60 ${meta.badge}`}
+        className={`cursor-pointer appearance-none rounded-full py-1 pl-6 pr-7 text-xs font-medium ring-1 ring-inset outline-none disabled:cursor-wait disabled:opacity-60 [&>option]:bg-popover [&>option]:text-popover-foreground ${meta.badge}`}
         aria-label="Ubah status kirim"
       >
         {SHIPMENT_STATUSES.map((s) => (
@@ -125,7 +134,7 @@ function StatusSelect({
 function BrandAvatar({ brand }: { brand: NonNullable<ShipmentWithOrder["order"]>["brand"] }) {
   if (!brand) {
     return (
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
         <Truck className="h-4 w-4" />
       </span>
     );
@@ -135,10 +144,10 @@ function BrandAvatar({ brand }: { brand: NonNullable<ShipmentWithOrder["order"]>
     <img
       src={brand.logo_url}
       alt={brand.nama_brand}
-      className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white object-contain"
+      className="h-8 w-8 shrink-0 rounded-lg border border-border bg-white object-contain"
     />
   ) : (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-semibold text-slate-600">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-[11px] font-semibold text-muted-foreground">
       {initials(brand.nama_brand)}
     </span>
   );
@@ -156,15 +165,15 @@ function ModalShell({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
         onClick={onClose}
       />
-      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+      <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-border bg-card text-card-foreground shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+          <h2 className="text-base font-semibold text-card-foreground">{title}</h2>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Tutup"
           >
             <X className="h-4 w-4" />
@@ -387,14 +396,14 @@ export default function ShipmentsPage() {
   const filterTabs: ("Semua" | ShipmentStatus)[] = ["Semua", ...SHIPMENT_STATUSES];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6 py-5 px-5">
       <PageHeader
         title="Pengiriman"
         description="Catat riwayat pengiriman pesanan, ekspedisi, dan nomor resi."
         action={
           <button
             onClick={openCreate}
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-slate-800"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" />
             Pengiriman Baru
@@ -403,7 +412,7 @@ export default function ShipmentsPage() {
       />
 
       {pageError && (
-        <div className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive dark:border-destructive/40 dark:bg-destructive/15">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <p className="flex-1">{pageError}</p>
           <button onClick={fetchData} className="font-medium underline">
@@ -412,7 +421,7 @@ export default function ShipmentsPage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-900/[0.02]">
+      <div className="overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
         {/* Filter + pencarian */}
         <div className="flex flex-col gap-3 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-1.5">
@@ -424,14 +433,14 @@ export default function ShipmentsPage() {
                   onClick={() => setStatusFilter(s)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                     active
-                      ? "bg-slate-900 text-white"
-                      : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
                   {s}
                   <span
                     className={`rounded-md px-1.5 text-xs tabular-nums ${
-                      active ? "bg-white/20" : "bg-slate-100 text-slate-500"
+                      active ? "bg-primary-foreground/15 text-primary-foreground" : "bg-muted text-muted-foreground"
                     }`}
                   >
                     {counts[s] ?? 0}
@@ -442,18 +451,18 @@ export default function ShipmentsPage() {
           </div>
 
           <div className="relative w-full lg:max-w-xs">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari pengiriman, pesanan, resi…"
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-slate-400 focus:bg-white"
+              className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-3 focus:ring-ring/50 dark:bg-input/30"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto border-t border-slate-200">
+        <div className="overflow-x-auto border-t border-border">
           <table className="w-full min-w-[960px] table-fixed text-left text-sm">
             <colgroup>
               <col className="w-[140px]" />
@@ -464,7 +473,7 @@ export default function ShipmentsPage() {
               <col className="w-[80px]" />
             </colgroup>
             <thead>
-              <tr className="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">
+              <tr className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground">
                 <th className="px-4 py-3 font-medium">No. Pengiriman</th>
                 <th className="px-4 py-3 font-medium">Pesanan & Brand</th>
                 <th className="px-4 py-3 text-right font-medium">Qty Kirim</th>
@@ -473,10 +482,10 @@ export default function ShipmentsPage() {
                 <th className="px-4 py-3 text-right font-medium">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center text-slate-500">
+                  <td colSpan={6} className="px-6 py-16 text-center text-muted-foreground">
                     <Loader2 className="mx-auto h-5 w-5 animate-spin" />
                     <p className="mt-2 text-sm">Memuat data pengiriman…</p>
                   </td>
@@ -484,13 +493,13 @@ export default function ShipmentsPage() {
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-16 text-center">
-                    <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                    <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                       <Truck className="h-5 w-5" />
                     </span>
-                    <p className="mt-3 text-sm font-medium text-slate-900">
+                    <p className="mt-3 text-sm font-medium text-foreground">
                       {shipments.length === 0 ? "Belum ada pengiriman" : "Tidak ada hasil"}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {shipments.length === 0
                         ? "Klik “Pengiriman Baru” untuk mencatat pengiriman pertama."
                         : "Coba ubah filter status atau kata kunci pencarian."}
@@ -502,10 +511,10 @@ export default function ShipmentsPage() {
                   const totalQty = s.order?.qty;
                   const shipped = shippedByOrder[s.order_id] ?? 0;
                   return (
-                    <tr key={s.id} className="align-top transition-colors hover:bg-slate-50/60">
+                    <tr key={s.id} className="align-top transition-colors hover:bg-muted/40">
                       <td className="px-4 py-3.5">
-                        <p className="truncate font-medium text-slate-900">{s.no_pengiriman}</p>
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="truncate font-medium text-foreground">{s.no_pengiriman}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           {formatDate(s.tanggal_kirim)}
                         </p>
                       </td>
@@ -513,10 +522,10 @@ export default function ShipmentsPage() {
                         <div className="flex min-w-0 items-center gap-2.5">
                           <BrandAvatar brand={s.order?.brand ?? null} />
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-slate-700">
+                            <p className="truncate font-medium text-foreground">
                               {s.order?.no_pesanan ?? "-"}
                             </p>
-                            <p className="mt-0.5 truncate text-xs text-slate-500">
+                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
                               {[s.order?.brand?.nama_brand, s.order?.product?.nama_model]
                                 .filter(Boolean)
                                 .join(" · ") || "-"}
@@ -525,21 +534,21 @@ export default function ShipmentsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <p className="font-semibold tabular-nums text-slate-900">
+                        <p className="font-semibold tabular-nums text-foreground">
                           {s.qty_kirim.toLocaleString("id-ID")} pcs
                         </p>
                         {totalQty != null && (
-                          <p className="mt-0.5 whitespace-nowrap text-xs tabular-nums text-slate-500">
+                          <p className="mt-0.5 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                             terkirim {shipped.toLocaleString("id-ID")} /{" "}
                             {totalQty.toLocaleString("id-ID")}
                           </p>
                         )}
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="truncate text-slate-700">{s.ekspedisi ?? "-"}</p>
+                        <p className="truncate text-foreground">{s.ekspedisi ?? "-"}</p>
                         <p
                           className={`mt-0.5 truncate text-xs ${
-                            s.no_resi ? "font-mono text-slate-500" : "text-slate-400"
+                            s.no_resi ? "font-mono text-muted-foreground" : "text-muted-foreground/70"
                           }`}
                         >
                           {s.no_resi ?? "Tanpa resi"}
@@ -558,7 +567,7 @@ export default function ShipmentsPage() {
                             onClick={() => openEdit(s)}
                             title="Edit"
                             aria-label="Edit pengiriman"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -566,7 +575,7 @@ export default function ShipmentsPage() {
                             onClick={() => setDeleteTarget(s)}
                             title="Hapus"
                             aria-label="Hapus pengiriman"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-destructive transition-colors hover:border-destructive/30 hover:bg-destructive/10"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -590,7 +599,7 @@ export default function ShipmentsPage() {
           <form onSubmit={onSubmit}>
             <div className="space-y-5 px-6 py-5">
               {formError && (
-                <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+                <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive dark:border-destructive/40 dark:bg-destructive/15">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   {formError}
                 </div>
@@ -598,8 +607,8 @@ export default function ShipmentsPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    No. Pengiriman <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
+                    No. Pengiriman <span className="text-destructive">*</span>
                   </label>
                   <input
                     className={inputCls}
@@ -610,7 +619,7 @@ export default function ShipmentsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
                     Status Kirim
                   </label>
                   <select
@@ -631,8 +640,8 @@ export default function ShipmentsPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Pesanan <span className="text-rose-500">*</span>
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
+                  Pesanan <span className="text-destructive">*</span>
                 </label>
                 <select
                   className={inputCls}
@@ -651,24 +660,24 @@ export default function ShipmentsPage() {
                 </select>
 
                 {selectedOrder && (
-                  <div className="mt-2 grid grid-cols-3 gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs">
+                  <div className="mt-2 grid grid-cols-3 gap-3 rounded-lg border border-border bg-muted/50 px-4 py-3 text-xs">
                     <div>
-                      <p className="text-slate-500">Brand</p>
-                      <p className="mt-0.5 truncate font-medium text-slate-800">
+                      <p className="text-muted-foreground">Brand</p>
+                      <p className="mt-0.5 truncate font-medium text-foreground">
                         {selectedOrder.brand?.nama_brand ?? "-"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-500">Model Tas</p>
-                      <p className="mt-0.5 truncate font-medium text-slate-800">
+                      <p className="text-muted-foreground">Model Tas</p>
+                      <p className="mt-0.5 truncate font-medium text-foreground">
                         {selectedOrder.product?.nama_model ?? "-"}
                       </p>
                     </div>
                     <div>
-                      <p className="text-slate-500">Qty Pesanan</p>
-                      <p className="mt-0.5 font-medium tabular-nums text-slate-800">
+                      <p className="text-muted-foreground">Qty Pesanan</p>
+                      <p className="mt-0.5 font-medium tabular-nums text-foreground">
                         {selectedOrder.qty.toLocaleString("id-ID")}{" "}
-                        <span className="font-normal text-slate-500">
+                        <span className="font-normal text-muted-foreground">
                           (sisa {remaining.toLocaleString("id-ID")})
                         </span>
                       </p>
@@ -679,8 +688,8 @@ export default function ShipmentsPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Qty Kirim <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
+                    Qty Kirim <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="number"
@@ -694,8 +703,8 @@ export default function ShipmentsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                    Tanggal Kirim <span className="text-rose-500">*</span>
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
+                    Tanggal Kirim <span className="text-destructive">*</span>
                   </label>
                   <input
                     type="date"
@@ -709,7 +718,7 @@ export default function ShipmentsPage() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
                     Ekspedisi
                   </label>
                   <input
@@ -721,7 +730,7 @@ export default function ShipmentsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                  <label className="mb-1.5 block text-sm font-medium text-foreground">
                     No. Resi
                   </label>
                   <input
@@ -735,7 +744,7 @@ export default function ShipmentsPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                <label className="mb-1.5 block text-sm font-medium text-foreground">
                   Catatan
                 </label>
                 <textarea
@@ -749,19 +758,19 @@ export default function ShipmentsPage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-border bg-muted/50 px-6 py-4">
               <button
                 type="button"
                 onClick={closeModal}
                 disabled={saving}
-                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
               >
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                 {saving ? "Menyimpan…" : editing ? "Simpan Perubahan" : "Simpan Pengiriman"}
@@ -778,26 +787,26 @@ export default function ShipmentsPage() {
           onClose={() => !deleting && setDeleteTarget(null)}
         >
           <div className="px-6 py-5">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               Yakin ingin menghapus pengiriman{" "}
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-foreground">
                 {deleteTarget.no_pengiriman}
               </span>
               ? Tindakan ini tidak dapat dibatalkan.
             </p>
           </div>
-          <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50/60 px-6 py-4">
+          <div className="flex justify-end gap-2 border-t border-border bg-muted/50 px-6 py-4">
             <button
               onClick={() => setDeleteTarget(null)}
               disabled={deleting}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
             >
               Batal
             </button>
             <button
               onClick={onConfirmDelete}
               disabled={deleting}
-              className="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-white hover:bg-destructive/90 disabled:opacity-60"
             >
               {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
               {deleting ? "Menghapus…" : "Ya, Hapus"}

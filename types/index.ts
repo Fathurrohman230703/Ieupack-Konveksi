@@ -45,13 +45,18 @@ export interface Order {
   harga_satuan: number;
   total_harga: number;
   tanggal_pesan: string; // yyyy-mm-dd
-  tanggal_deadline: string | null; // yyyy-mm-dd
+  tanggal_deadline: string | null;
+  tanggal_selesai: string | null; // diisi saat status Selesai
   status: OrderStatus;
   catatan: string | null;
   created_at: string;
 }
 
-export type OrderInput = Omit<Order, "id" | "created_at">;
+export type OrderInput = Omit<Order, "id" | "created_at" | "tanggal_selesai"> & {
+  tanggal_selesai?: string | null;
+};
+
+export type CompletedOrder = Omit<OrderWithRelations, "qty_terkirim">;
 
 export interface OrderWithRelations extends Order {
   brand: Pick<Brand, "id" | "nama_brand" | "logo_url"> | null;
@@ -86,4 +91,14 @@ export interface ShipmentWithOrder extends Shipment {
     brand: Pick<Brand, "id" | "nama_brand" | "logo_url"> | null;
     product: Pick<Product, "id" | "nama_model"> | null;
   } | null;
+}
+
+export type UserRole = "owner" | "admin";
+
+export interface Profile {
+  id: string;
+  username: string;
+  nama: string;
+  role: UserRole;
+  is_active: boolean;
 }
